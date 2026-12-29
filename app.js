@@ -358,8 +358,8 @@
         <td class="hide-sm">${escapeHtml(p.company)}</td>
         <td><span class="tag ${p.sector}"><span class="dot dot-${p.sector}"></span>${data.sectors[p.sector].label}</span></td>
         <td class="hide-sm">${escapeHtml(p.province)}</td>
-        <td class="num proj-amount">${fmtUSDshort(p.amount)}</td>
         <td class="num hide-sm">${p.directJobs ? p.directJobs.toLocaleString('es-AR') : '—'}</td>
+        <td class="num proj-amount">${fmtUSDshort(p.amount)}</td>
         <td class="hide-md"><span class="status ${p.status}"><span class="sdot"></span>${statusInfo.label}</span></td>
         <td class="col-arrow"><span class="arrow"></span></td>
       </tr>

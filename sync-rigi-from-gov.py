@@ -22,7 +22,14 @@ SECTOR_MAP = {
 
 # Sheet project → our project ID matching (by keywords in sheet name)
 KEYWORD_MAP = [
-    (["Tratayén", "Tratayen", "NGL", "LGN", "Poliducto"], 27),
+    (["Duplicar Norte", "Oldelval"], 34),
+    (["Proyecto Burgos", "Trafigura", "Burgos"], 33),
+    (["Proyecto BN", "Bandurria"], 32),
+    (["Jarillosa", "Puesto Silva", "LJE"], 31),
+    (["Rinconada"], 30),
+    (["YPF LNG", "Argentina LNG"], 29),
+    (["Agua Rica", "MARA"], 28),
+    (["Proyecto de Procesamiento", "Proyecto de Transporte", "Fraccionamiento", "Tratayén", "Tratayen", "NGL", "LGN", "Poliducto"], 27),
     (["Los Toldos", "Tecpetrol"], 25),
     (["Choique", "Invernada"], 26),
     (["Toyota", "Automotriz", "Hilux", "Zárate", "Zarate"], 24),
@@ -92,10 +99,22 @@ def main():
     changes = 0
 
     # 3. Update matching projects
+    pid_counts = {}
+    for r in records:
+        pid = match_id(r["nombre"])
+        if pid is not None:
+            pid_counts[pid] = pid_counts.get(pid, 0) + 1
+
     for r in records:
         pid = match_id(r["nombre"])
         if pid is None:
             print(f"  ⚠ Unmatched: '{r['nombre']}'")
+            continue
+        # Shared-province rows repeat the same project. Split projects that the
+        # tracker stores as one record (TGS LGN = procesamiento + transporte)
+        # must not overwrite the combined amount/jobs with a single leg.
+        if pid_counts.get(pid, 0) > 1 and pid == 27:
+            print(f"  ℹ Skip split row for combined project [{pid}]: '{r['nombre']}'")
             continue
 
         amount = r.get("inv-comprometida", "").strip()
@@ -187,10 +206,18 @@ def main():
                 ["git", "commit", "-m", "sync: actualización automática desde sheet oficial del Min. Economía"],
                 cwd=REPO_DIR, check=True, capture_output=True
             )
-            push_result = subprocess.run(
-                ["git", "push", "origin", "HEAD:master"],
-                cwd=REPO_DIR, capture_output=True, text=True, timeout=60
-            )
+            branch = subprocess.run(
+                ["git", "rev-parse", "--abbrev-ref", "HEAD"],
+                cwd=REPO_DIR, capture_output=True, text=True, timeout=10
+            ).stdout.strip()
+            if branch != "master":
+                print(f"  ⚠ Skip push: current branch is '{branch}', not master")
+                push_result = subprocess.CompletedProcess(args=[], returncode=1, stderr="not on master")
+            else:
+                push_result = subprocess.run(
+                    ["git", "push", "origin", "HEAD:master"],
+                    cwd=REPO_DIR, capture_output=True, text=True, timeout=60
+                )
             if push_result.returncode == 0:
                 print("  ✅ Git push successful → Vercel deploying")
             else:
